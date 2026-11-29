@@ -2897,9 +2897,20 @@
       cdStatusTextEl.textContent = "Waiting for 11:11 PM";
     }
 
-    update1111PMCountdown();
-    if (!timerUnlocked) {
-      countdownInterval = setInterval(update1111PMCountdown, 1000);
+    const skipTimerForMemories =
+      window.location.search.includes("memories=1") ||
+      window.location.hash.toLowerCase() === "#memories";
+
+    if (skipTimerForMemories) {
+      timerUnlocked = true;
+      document.body.classList.remove("is-timer-locked");
+      const timerScreenEl = document.getElementById("nightTimerScreen");
+      if (timerScreenEl) timerScreenEl.remove();
+    } else {
+      update1111PMCountdown();
+      if (!timerUnlocked) {
+        countdownInterval = setInterval(update1111PMCountdown, 1000);
+      }
     }
 
     // -----------------------------------------------------------------
