@@ -50,6 +50,81 @@
       overflow: clip;
     }
 
+    /* Hide all existing page content once 12 AM timer mode is active */
+    body.is-timer-locked .scroll-rail,
+    body.is-timer-locked .botanical,
+    body.is-timer-locked .site-header,
+    body.is-timer-locked main,
+    body.is-timer-locked .lightbox,
+    body.is-timer-locked .env-stage,
+    body.is-timer-locked .env-portal-card {
+      display: none !important;
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    /* 12 AM Countdown Gate Overlay */
+    .night-timer-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      color: var(--wine);
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255, 255, 255, .7) 0 2px, transparent 3px),
+        radial-gradient(circle at 80% 18%, rgba(255, 232, 240, .6) 0 3px, transparent 4px),
+        linear-gradient(135deg, #fbd3df 0%, #f7b7ca 45%, #f8bfd0 72%, #f4afc4 100%);
+    }
+
+    body.is-timer-locked .night-timer-screen {
+      display: flex;
+    }
+
+    .night-timer-card {
+      width: min(520px, 94vw);
+      padding: 38px 28px;
+      border-radius: 26px;
+      background: rgba(255, 250, 247, .94);
+      border: 1.5px solid rgba(255, 255, 255, .92);
+      box-shadow: 0 24px 60px rgba(125, 57, 79, .22);
+    }
+
+    .night-timer-clock {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 22px 0 14px;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: clamp(36px, 7vw, 56px);
+      font-weight: 600;
+      color: var(--deep-rose);
+    }
+
+    .night-timer-unit {
+      min-width: 78px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(251, 227, 234, .85);
+      border: 1px solid rgba(189, 79, 115, .25);
+    }
+
+    .night-timer-unit small {
+      display: block;
+      margin-top: 2px;
+      font-family: "Montserrat", sans-serif;
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: #8e3b5b;
+    }
+
     /* Custom Floating Story Scroll Rail */
     .scroll-rail {
       position: fixed;
@@ -2275,7 +2350,23 @@
     }
   </style>
 </head>
-<body class="is-locked">
+<body class="is-locked is-timer-locked">
+  <div class="night-timer-screen" id="nightTimerScreen" role="dialog" aria-modal="true" aria-labelledby="nightTimerTitle">
+    <div class="night-timer-card">
+      <span class="eyebrow" style="margin-bottom:8px;">Waiting For 12 AM ♥</span>
+      <h2 id="nightTimerTitle" style="margin:0;color:var(--wine);font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(30px,5vw,44px);font-style:italic;">Opens at 12 AM</h2>
+      <p style="margin:8px 0 0;color:#773d52;font-size:18px;font-style:italic;">Everything is hidden until 12 AM arrives.</p>
+      <div class="night-timer-clock" aria-live="polite">
+        <div class="night-timer-unit"><span id="cdHours">00</span><small>Hours</small></div>
+        <span>:</span>
+        <div class="night-timer-unit"><span id="cdMinutes">00</span><small>Minutes</small></div>
+        <span>:</span>
+        <div class="night-timer-unit"><span id="cdSeconds">00</span><small>Seconds</small></div>
+      </div>
+      <p id="cdStatusText" style="margin:0;font-family:'Montserrat',sans-serif;font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#8e3b5b;">Target: 12 AM</p>
+    </div>
+  </div>
+
   <svg class="svg-defs" aria-hidden="true">
     <defs>
       <g id="rose">
@@ -2641,6 +2732,66 @@
     }
 
     // -----------------------------------------------------------------
+    // 12 AM COUNTDOWN GATE — Hides everything until midnight
+    // -----------------------------------------------------------------
+    const cdHoursEl = document.getElementById("cdHours");
+    const cdMinutesEl = document.getElementById("cdMinutes");
+    const cdSecondsEl = document.getElementById("cdSeconds");
+    const cdStatusTextEl = document.getElementById("cdStatusText");
+
+    function getTarget1015PM(now) {
+      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+      if (now.getHours() >= 12) {
+        target.setDate(target.getDate() + 1);
+      }
+      return target;
+    }
+
+    function pad2(n) {
+      return String(Math.max(0, n)).padStart(2, "0");
+    }
+
+    let timerUnlocked = false;
+    let countdownInterval = null;
+
+    function update1015Countdown() {
+      const now = new Date();
+      const target = getTarget1015PM(now);
+      const diffMs = target.getTime() - now.getTime();
+
+      if (diffMs <= 0) {
+        cdHoursEl.textContent = "00";
+        cdMinutesEl.textContent = "00";
+        cdSecondsEl.textContent = "00";
+        cdStatusTextEl.textContent = "It's 12 AM — Unlocking now ♥";
+
+        if (!timerUnlocked) {
+          timerUnlocked = true;
+          clearInterval(countdownInterval);
+          document.body.classList.remove("is-timer-locked");
+          window.scrollTo(0, 0);
+        }
+        return;
+      }
+
+      document.body.classList.add("is-timer-locked", "is-locked");
+      if (lenis) lenis.stop();
+
+      const totalSec = Math.floor(diffMs / 1000);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+
+      cdHoursEl.textContent = pad2(hrs);
+      cdMinutesEl.textContent = pad2(mins);
+      cdSecondsEl.textContent = pad2(secs);
+      cdStatusTextEl.textContent = "Waiting for 12 AM";
+    }
+
+    update1015Countdown();
+    countdownInterval = setInterval(update1015Countdown, 1000);
+
+    // -----------------------------------------------------------------
     // Smooth section navigation — Apple-style quartic-out settle
     // -----------------------------------------------------------------
     function smoothScrollTo(selector) {
@@ -2880,6 +3031,7 @@
     }
 
     function unlockSurprise(event) {
+      if (!timerUnlocked) return;
       if (envWrap.classList.contains("is-opening")) return;
 
       // Step 1 — Hide hint & slowly open the envelope flaps
