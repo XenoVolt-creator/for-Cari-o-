@@ -50,7 +50,7 @@
       overflow: clip;
     }
 
-    /* Hide all existing page content once the 11:00 PM timer is active */
+    /* Hide all existing page content once the 11:11 PM timer is active */
     body.is-timer-locked .scroll-rail,
     body.is-timer-locked .botanical,
     body.is-timer-locked .site-header,
@@ -64,7 +64,7 @@
       pointer-events: none !important;
     }
 
-    /* 11:00 PM Countdown Gate Overlay */
+    /* 11:11 PM Countdown Gate Overlay */
     .night-timer-screen {
       position: fixed;
       inset: 0;
@@ -2424,9 +2424,9 @@
   <div class="night-timer-screen" id="nightTimerScreen" role="dialog" aria-modal="true" aria-labelledby="nightTimerTitle">
     <div class="timer-celebration" id="timerCelebration" aria-hidden="true"></div>
     <div class="night-timer-card">
-      <span class="eyebrow" id="nightTimerEyebrow" style="margin-bottom:8px;">Waiting For 11:00 PM ♥</span>
-      <h2 id="nightTimerTitle" style="margin:0;color:var(--wine);font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(30px,5vw,44px);font-style:italic;">Opens at 11:00 PM</h2>
-      <p id="nightTimerMessage" style="margin:8px 0 0;color:#773d52;font-size:18px;font-style:italic;">Everything is hidden until 11:00 PM arrives.</p>
+      <span class="eyebrow" id="nightTimerEyebrow" style="margin-bottom:8px;">Waiting For 11:11 PM ♥</span>
+      <h2 id="nightTimerTitle" style="margin:0;color:var(--wine);font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(30px,5vw,44px);font-style:italic;">Opens at 11:11 PM</h2>
+      <p id="nightTimerMessage" style="margin:8px 0 0;color:#773d52;font-size:18px;font-style:italic;">Everything is hidden until 11:11 PM arrives.</p>
       <div class="night-timer-clock" aria-live="polite">
         <div class="night-timer-unit"><span id="cdHours">00</span><small>Hours</small></div>
         <span>:</span>
@@ -2434,7 +2434,7 @@
         <span>:</span>
         <div class="night-timer-unit"><span id="cdSeconds">00</span><small>Seconds</small></div>
       </div>
-      <p id="cdStatusText" aria-live="polite" style="margin:0;font-family:'Montserrat',sans-serif;font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#8e3b5b;">Target: 11:00 PM</p>
+      <p id="cdStatusText" aria-live="polite" style="margin:0;font-family:'Montserrat',sans-serif;font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#8e3b5b;">Target: 11:11 PM</p>
     </div>
   </div>
 
@@ -2803,22 +2803,22 @@
     }
 
     // -----------------------------------------------------------------
-    // 11:00 PM COUNTDOWN GATE — Hides everything until the target time
+    // 11:11 PM COUNTDOWN GATE — Hides everything until the target time
     // -----------------------------------------------------------------
     const cdHoursEl = document.getElementById("cdHours");
     const cdMinutesEl = document.getElementById("cdMinutes");
     const cdSecondsEl = document.getElementById("cdSeconds");
     const cdStatusTextEl = document.getElementById("cdStatusText");
 
-    function getTarget11PM(now) {
-      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 0, 0, 0);
-      if (now.getHours() > 23 || (now.getHours() === 23 && (now.getMinutes() > 0 || now.getSeconds() > 0))) {
+    function getTarget1111PM(now) {
+      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 11, 0, 0);
+      if (now.getHours() > 23 || (now.getHours() === 23 && (now.getMinutes() > 11 || (now.getMinutes() === 11 && now.getSeconds() > 0)))) {
         target.setDate(target.getDate() + 1);
       }
       return target;
     }
 
-    const countdownTarget = getTarget11PM(new Date());
+    const countdownTarget = getTarget1111PM(new Date());
 
     function pad2(n) {
       return String(Math.max(0, n)).padStart(2, "0");
@@ -2833,7 +2833,7 @@
       clearInterval(countdownInterval);
 
       const nightTimerScreen = document.getElementById("nightTimerScreen");
-      document.getElementById("nightTimerEyebrow").textContent = "Happy 11:00 PM ♥";
+      document.getElementById("nightTimerEyebrow").textContent = "Happy 11:11 PM ♥";
       document.getElementById("nightTimerTitle").textContent = "The moment is here";
       document.getElementById("nightTimerMessage").textContent = "A little surprise is waiting for you…";
       cdStatusTextEl.textContent = "Opening your surprise ♥";
@@ -2871,7 +2871,7 @@
       }, 2100);
     }
 
-    function update11PMCountdown() {
+    function update1111PMCountdown() {
       const now = new Date();
       const diffMs = countdownTarget.getTime() - now.getTime();
 
@@ -2894,12 +2894,12 @@
       cdHoursEl.textContent = pad2(hrs);
       cdMinutesEl.textContent = pad2(mins);
       cdSecondsEl.textContent = pad2(secs);
-      cdStatusTextEl.textContent = "Waiting for 11:00 PM";
+      cdStatusTextEl.textContent = "Waiting for 11:11 PM";
     }
 
-    update11PMCountdown();
+    update1111PMCountdown();
     if (!timerUnlocked) {
-      countdownInterval = setInterval(update11PMCountdown, 1000);
+      countdownInterval = setInterval(update1111PMCountdown, 1000);
     }
 
     // -----------------------------------------------------------------
