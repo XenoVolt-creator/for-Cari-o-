@@ -50,7 +50,7 @@
       overflow: clip;
     }
 
-    /* Hide all existing page content once 12 AM timer mode is active */
+    /* Hide all existing page content once the 11:00 PM timer is active */
     body.is-timer-locked .scroll-rail,
     body.is-timer-locked .botanical,
     body.is-timer-locked .site-header,
@@ -64,7 +64,7 @@
       pointer-events: none !important;
     }
 
-    /* 12 AM Countdown Gate Overlay */
+    /* 11:00 PM Countdown Gate Overlay */
     .night-timer-screen {
       position: fixed;
       inset: 0;
@@ -79,19 +79,89 @@
         radial-gradient(circle at 20% 20%, rgba(255, 255, 255, .7) 0 2px, transparent 3px),
         radial-gradient(circle at 80% 18%, rgba(255, 232, 240, .6) 0 3px, transparent 4px),
         linear-gradient(135deg, #fbd3df 0%, #f7b7ca 45%, #f8bfd0 72%, #f4afc4 100%);
+      opacity: 1;
+      transition: opacity 1.35s cubic-bezier(.22, 1, .36, 1);
     }
 
     body.is-timer-locked .night-timer-screen {
       display: flex;
     }
 
+    .night-timer-screen.is-exiting {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .timer-celebration {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .timer-celebration-particle {
+      position: absolute;
+      bottom: -32px;
+      left: var(--left);
+      color: var(--color);
+      font-size: var(--size);
+      line-height: 1;
+      text-shadow: 0 3px 12px rgba(255, 255, 255, .8);
+      animation: timerCelebrationRise var(--duration) cubic-bezier(.22, 1, .36, 1) var(--delay) both;
+    }
+
+    @keyframes timerCelebrationRise {
+      0% {
+        opacity: 0;
+        transform: translate3d(0, 0, 0) scale(.5);
+      }
+      16% { opacity: 1; }
+      100% {
+        opacity: 0;
+        transform: translate3d(var(--sway), -110vh, 0) scale(1.25) rotate(var(--rotation));
+      }
+    }
+
     .night-timer-card {
+      position: relative;
+      z-index: 2;
       width: min(520px, 94vw);
       padding: 38px 28px;
       border-radius: 26px;
       background: rgba(255, 250, 247, .94);
       border: 1.5px solid rgba(255, 255, 255, .92);
       box-shadow: 0 24px 60px rgba(125, 57, 79, .22);
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      transition: opacity 1.2s cubic-bezier(.22, 1, .36, 1), transform 1.25s cubic-bezier(.22, 1, .36, 1);
+    }
+
+    .night-timer-screen.is-celebrating .night-timer-card {
+      animation: timerCardCelebrate 1.4s cubic-bezier(.22, 1, .36, 1) infinite alternate;
+    }
+
+    .night-timer-screen.is-exiting .night-timer-card {
+      animation: none;
+      opacity: 0;
+      transform: scale(.965) translateY(-12px);
+    }
+
+    @keyframes timerCardCelebrate {
+      from { transform: scale(1); }
+      to { transform: scale(1.025); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .timer-celebration-particle {
+        bottom: 8%;
+        animation: none;
+        opacity: .8;
+      }
+
+      .night-timer-screen.is-celebrating .night-timer-card {
+        animation: none;
+      }
     }
 
     .night-timer-clock {
@@ -2352,10 +2422,11 @@
 </head>
 <body class="is-locked is-timer-locked">
   <div class="night-timer-screen" id="nightTimerScreen" role="dialog" aria-modal="true" aria-labelledby="nightTimerTitle">
+    <div class="timer-celebration" id="timerCelebration" aria-hidden="true"></div>
     <div class="night-timer-card">
-      <span class="eyebrow" style="margin-bottom:8px;">Waiting For 12 AM ♥</span>
-      <h2 id="nightTimerTitle" style="margin:0;color:var(--wine);font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(30px,5vw,44px);font-style:italic;">Opens at 12 AM</h2>
-      <p style="margin:8px 0 0;color:#773d52;font-size:18px;font-style:italic;">Everything is hidden until 12 AM arrives.</p>
+      <span class="eyebrow" id="nightTimerEyebrow" style="margin-bottom:8px;">Waiting For 11:00 PM ♥</span>
+      <h2 id="nightTimerTitle" style="margin:0;color:var(--wine);font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(30px,5vw,44px);font-style:italic;">Opens at 11:00 PM</h2>
+      <p id="nightTimerMessage" style="margin:8px 0 0;color:#773d52;font-size:18px;font-style:italic;">Everything is hidden until 11:00 PM arrives.</p>
       <div class="night-timer-clock" aria-live="polite">
         <div class="night-timer-unit"><span id="cdHours">00</span><small>Hours</small></div>
         <span>:</span>
@@ -2363,7 +2434,7 @@
         <span>:</span>
         <div class="night-timer-unit"><span id="cdSeconds">00</span><small>Seconds</small></div>
       </div>
-      <p id="cdStatusText" style="margin:0;font-family:'Montserrat',sans-serif;font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#8e3b5b;">Target: 12 AM</p>
+      <p id="cdStatusText" aria-live="polite" style="margin:0;font-family:'Montserrat',sans-serif;font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#8e3b5b;">Target: 11:00 PM</p>
     </div>
   </div>
 
@@ -2732,20 +2803,22 @@
     }
 
     // -----------------------------------------------------------------
-    // 12 AM COUNTDOWN GATE — Hides everything until midnight
+    // 11:00 PM COUNTDOWN GATE — Hides everything until the target time
     // -----------------------------------------------------------------
     const cdHoursEl = document.getElementById("cdHours");
     const cdMinutesEl = document.getElementById("cdMinutes");
     const cdSecondsEl = document.getElementById("cdSeconds");
     const cdStatusTextEl = document.getElementById("cdStatusText");
 
-    function getTarget1015PM(now) {
-      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-      if (now.getHours() >= 12) {
+    function getTarget11PM(now) {
+      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 0, 0, 0);
+      if (now.getHours() > 23 || (now.getHours() === 23 && (now.getMinutes() > 0 || now.getSeconds() > 0))) {
         target.setDate(target.getDate() + 1);
       }
       return target;
     }
+
+    const countdownTarget = getTarget11PM(new Date());
 
     function pad2(n) {
       return String(Math.max(0, n)).padStart(2, "0");
@@ -2754,23 +2827,59 @@
     let timerUnlocked = false;
     let countdownInterval = null;
 
-    function update1015Countdown() {
+    function celebrateAndOpenFuture() {
+      if (timerUnlocked) return;
+      timerUnlocked = true;
+      clearInterval(countdownInterval);
+
+      const nightTimerScreen = document.getElementById("nightTimerScreen");
+      document.getElementById("nightTimerEyebrow").textContent = "Happy 11:00 PM ♥";
+      document.getElementById("nightTimerTitle").textContent = "The moment is here";
+      document.getElementById("nightTimerMessage").textContent = "A little surprise is waiting for you…";
+      cdStatusTextEl.textContent = "Opening your surprise ♥";
+      nightTimerScreen.classList.add("is-celebrating");
+
+      const celebrationLayer = document.getElementById("timerCelebration");
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const particleCount = reducedMotion ? 12 : 36;
+      for (let i = 0; i < particleCount; i++) {
+        const particle = document.createElement("span");
+        particle.className = "timer-celebration-particle";
+        particle.textContent = i % 4 === 0 ? "✦" : (i % 2 === 0 ? "♥" : "♡");
+        particle.style.setProperty("--left", `${Math.random() * 100}%`);
+        particle.style.setProperty("--color", i % 3 === 0 ? "#fff" : "#c23b69");
+        particle.style.setProperty("--size", `${14 + Math.random() * 16}px`);
+        particle.style.setProperty("--sway", `${-110 + Math.random() * 220}px`);
+        particle.style.setProperty("--rotation", `${Math.round(Math.random() * 80 - 40)}deg`);
+        particle.style.setProperty("--duration", `${2.3 + Math.random() * .9}s`);
+        particle.style.setProperty("--delay", `${Math.random() * .35}s`);
+        celebrationLayer.appendChild(particle);
+      }
+
+      if (reducedMotion) {
+        window.setTimeout(() => {
+          window.location.href = new URL("future.html", window.location.href).href;
+        }, 900);
+        return;
+      }
+
+      window.setTimeout(() => {
+        nightTimerScreen.classList.add("is-exiting");
+        window.setTimeout(() => {
+          window.location.href = new URL("future.html", window.location.href).href;
+        }, 1350);
+      }, 2100);
+    }
+
+    function update11PMCountdown() {
       const now = new Date();
-      const target = getTarget1015PM(now);
-      const diffMs = target.getTime() - now.getTime();
+      const diffMs = countdownTarget.getTime() - now.getTime();
 
       if (diffMs <= 0) {
         cdHoursEl.textContent = "00";
         cdMinutesEl.textContent = "00";
         cdSecondsEl.textContent = "00";
-        cdStatusTextEl.textContent = "It's 12 AM — Unlocking now ♥";
-
-        if (!timerUnlocked) {
-          timerUnlocked = true;
-          clearInterval(countdownInterval);
-          document.body.classList.remove("is-timer-locked");
-          window.scrollTo(0, 0);
-        }
+        celebrateAndOpenFuture();
         return;
       }
 
@@ -2785,11 +2894,13 @@
       cdHoursEl.textContent = pad2(hrs);
       cdMinutesEl.textContent = pad2(mins);
       cdSecondsEl.textContent = pad2(secs);
-      cdStatusTextEl.textContent = "Waiting for 12 AM";
+      cdStatusTextEl.textContent = "Waiting for 11:00 PM";
     }
 
-    update1015Countdown();
-    countdownInterval = setInterval(update1015Countdown, 1000);
+    update11PMCountdown();
+    if (!timerUnlocked) {
+      countdownInterval = setInterval(update11PMCountdown, 1000);
+    }
 
     // -----------------------------------------------------------------
     // Smooth section navigation — Apple-style quartic-out settle
