@@ -819,12 +819,6 @@
       transform: translateY(-1px);
       background: #fff;
     }
-      font-family: "Montserrat", sans-serif;
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-    }
 
     .date-choice-row {
       display: flex;
@@ -1171,7 +1165,7 @@
 
       <div class="universe-step-box" id="dateProposalBox">
         <span class="step-counter">One Special Question</span>
-        <h3 class="universe-title" style="font-size: 31px; margin-bottom: 6px;">Do you wanna go on a date with me?</h3>
+        <h3 class="universe-title" style="margin-bottom: 6px;">Do you wanna go on a date with me?</h3>
         <p class="universe-desc" style="margin-bottom: 8px; font-size: 16px;">Only one answer is allowed here.</p>
 
         <div class="date-choice-row" id="dateChoiceRow">
@@ -1277,6 +1271,16 @@
   </div>
 
   <script>
+    (function ensureIndexFirst() {
+      const hash = window.location.hash.toLowerCase();
+      const search = window.location.search.toLowerCase();
+      const path = window.location.pathname.toLowerCase();
+      const isSee = hash === "#/see" || hash === "#see" || search === "?see" || search.includes("view=see") || /\/see\/?$/.test(path);
+      if (!isSee && !sessionStorage.getItem("visited_index") && !document.referrer.includes("index.html")) {
+        window.location.replace("index.html");
+      }
+    })();
+
     const entryIntro = document.getElementById("entryIntro");
     const entryHeart = document.getElementById("entryHeart");
     const portalCore = document.getElementById("portalCore");
@@ -1822,11 +1826,66 @@
       });
     });
 
+    async function saveJsonToFile() {
+      const jsonText = JSON.stringify(universeData, null, 2);
+      if (window.showSaveFilePicker) {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: "data.json",
+            types: [{ description: "JSON File", accept: { "application/json": [".json"] } }]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(jsonText);
+          await writable.close();
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+      const blob = new Blob([jsonText], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "data.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    async function hydrateFromJsonFile() {
+      try {
+        const res = await fetch("./data.json", { cache: "no-store" });
+        if (!res.ok) return;
+        const fileData = await res.json();
+        const fileTime = Date.parse(fileData.updatedAt || "") || 0;
+        const localTime = Date.parse(universeData.updatedAt || "") || 0;
+        const hasLocal = Boolean(localStorage.getItem(STORAGE_KEY));
+        if (!hasLocal || fileTime > localTime) {
+          universeData = {
+            ...structuredClone(defaultData),
+            ...fileData,
+            dateProposal: {
+              ...defaultData.dateProposal,
+              ...(fileData.dateProposal || {}),
+              herName: BELOVED_NAME
+            }
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(universeData, null, 2));
+          renderSeeView();
+          updateHomeDateReadout();
+        }
+      } catch {
+        // Ignore when opened via file:// or when data.json is unavailable
+      }
+    }
+
     document.getElementById("fixDateSaveBtn").addEventListener("click", () => {
       universeData.dateProposal.herName = BELOVED_NAME;
       universeData.dateProposal.fixedDate = fixedDateInput.value || "";
       universeData.dateProposal.accepted = true;
       saveData();
+      saveJsonToFile();
 
       universeOverlay.classList.add("is-hidden");
       document.body.classList.add("is-home-visible");
@@ -1892,15 +1951,7 @@
     });
 
     document.getElementById("downloadJsonBtn").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(universeData, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "our-universe.json";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      saveJsonToFile();
     });
 
     function checkSeeUrl() {
@@ -1913,6 +1964,7 @@
     window.addEventListener("popstate", checkSeeUrl);
 
     saveData();
+    hydrateFromJsonFile();
     checkSeeUrl();
   </script>
 </body>
