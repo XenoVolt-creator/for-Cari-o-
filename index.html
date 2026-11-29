@@ -2420,23 +2420,7 @@
     }
   </style>
 </head>
-<body class="is-locked is-timer-locked">
-  <div class="night-timer-screen" id="nightTimerScreen" role="dialog" aria-modal="true" aria-labelledby="nightTimerTitle">
-    <div class="timer-celebration" id="timerCelebration" aria-hidden="true"></div>
-    <div class="night-timer-card">
-      <span class="eyebrow" id="nightTimerEyebrow" style="margin-bottom:8px;">Waiting For 11:11 PM ♥</span>
-      <h2 id="nightTimerTitle" style="margin:0;color:var(--wine);font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(30px,5vw,44px);font-style:italic;">Opens at 11:11 PM</h2>
-      <p id="nightTimerMessage" style="margin:8px 0 0;color:#773d52;font-size:18px;font-style:italic;">Everything is hidden until 11:11 PM arrives.</p>
-      <div class="night-timer-clock" aria-live="polite">
-        <div class="night-timer-unit"><span id="cdHours">00</span><small>Hours</small></div>
-        <span>:</span>
-        <div class="night-timer-unit"><span id="cdMinutes">00</span><small>Minutes</small></div>
-        <span>:</span>
-        <div class="night-timer-unit"><span id="cdSeconds">00</span><small>Seconds</small></div>
-      </div>
-      <p id="cdStatusText" aria-live="polite" style="margin:0;font-family:'Montserrat',sans-serif;font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#8e3b5b;">Target: 11:11 PM</p>
-    </div>
-  </div>
+<body class="is-locked">
 
   <svg class="svg-defs" aria-hidden="true">
     <defs>
@@ -2727,7 +2711,10 @@
         <div class="final-quote" id="finalQuote">
           <h2>If I could choose again, I'd still choose you.</h2>
           <p class="final-sub" id="finalSub">Every promise, always yours ♥</p>
-          <button class="for-you-btn" id="forYouBtn" type="button">For you <span>💋🌸</span></button>
+          <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:10px;">
+            <button class="for-you-btn" id="forYouBtn" type="button">For you <span>💋🌸</span></button>
+            <a class="primary-button" href="future.html" style="text-decoration:none;">Step Into Our Future ♥</a>
+          </div>
         </div>
       </div>
     </section>
@@ -2802,116 +2789,8 @@
       lenis.stop();
     }
 
-    // -----------------------------------------------------------------
-    // 11:11 PM COUNTDOWN GATE — Hides everything until the target time
-    // -----------------------------------------------------------------
-    const cdHoursEl = document.getElementById("cdHours");
-    const cdMinutesEl = document.getElementById("cdMinutes");
-    const cdSecondsEl = document.getElementById("cdSeconds");
-    const cdStatusTextEl = document.getElementById("cdStatusText");
-
-    function getTarget1111PM(now) {
-      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 11, 0, 0);
-      if (now.getHours() > 23 || (now.getHours() === 23 && (now.getMinutes() > 11 || (now.getMinutes() === 11 && now.getSeconds() > 0)))) {
-        target.setDate(target.getDate() + 1);
-      }
-      return target;
-    }
-
-    const countdownTarget = getTarget1111PM(new Date());
-
-    function pad2(n) {
-      return String(Math.max(0, n)).padStart(2, "0");
-    }
-
-    let timerUnlocked = false;
-    let countdownInterval = null;
-
-    function celebrateAndOpenFuture() {
-      if (timerUnlocked) return;
-      timerUnlocked = true;
-      clearInterval(countdownInterval);
-
-      const nightTimerScreen = document.getElementById("nightTimerScreen");
-      document.getElementById("nightTimerEyebrow").textContent = "Happy 11:11 PM ♥";
-      document.getElementById("nightTimerTitle").textContent = "The moment is here";
-      document.getElementById("nightTimerMessage").textContent = "A little surprise is waiting for you…";
-      cdStatusTextEl.textContent = "Opening your surprise ♥";
-      nightTimerScreen.classList.add("is-celebrating");
-
-      const celebrationLayer = document.getElementById("timerCelebration");
-      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const particleCount = reducedMotion ? 12 : 36;
-      for (let i = 0; i < particleCount; i++) {
-        const particle = document.createElement("span");
-        particle.className = "timer-celebration-particle";
-        particle.textContent = i % 4 === 0 ? "✦" : (i % 2 === 0 ? "♥" : "♡");
-        particle.style.setProperty("--left", `${Math.random() * 100}%`);
-        particle.style.setProperty("--color", i % 3 === 0 ? "#fff" : "#c23b69");
-        particle.style.setProperty("--size", `${14 + Math.random() * 16}px`);
-        particle.style.setProperty("--sway", `${-110 + Math.random() * 220}px`);
-        particle.style.setProperty("--rotation", `${Math.round(Math.random() * 80 - 40)}deg`);
-        particle.style.setProperty("--duration", `${2.3 + Math.random() * .9}s`);
-        particle.style.setProperty("--delay", `${Math.random() * .35}s`);
-        celebrationLayer.appendChild(particle);
-      }
-
-      if (reducedMotion) {
-        window.setTimeout(() => {
-          window.location.href = new URL("future.html", window.location.href).href;
-        }, 900);
-        return;
-      }
-
-      window.setTimeout(() => {
-        nightTimerScreen.classList.add("is-exiting");
-        window.setTimeout(() => {
-          window.location.href = new URL("future.html", window.location.href).href;
-        }, 1350);
-      }, 2100);
-    }
-
-    function update1111PMCountdown() {
-      const now = new Date();
-      const diffMs = countdownTarget.getTime() - now.getTime();
-
-      if (diffMs <= 0) {
-        cdHoursEl.textContent = "00";
-        cdMinutesEl.textContent = "00";
-        cdSecondsEl.textContent = "00";
-        celebrateAndOpenFuture();
-        return;
-      }
-
-      document.body.classList.add("is-timer-locked", "is-locked");
-      if (lenis) lenis.stop();
-
-      const totalSec = Math.floor(diffMs / 1000);
-      const hrs = Math.floor(totalSec / 3600);
-      const mins = Math.floor((totalSec % 3600) / 60);
-      const secs = totalSec % 60;
-
-      cdHoursEl.textContent = pad2(hrs);
-      cdMinutesEl.textContent = pad2(mins);
-      cdSecondsEl.textContent = pad2(secs);
-      cdStatusTextEl.textContent = "Waiting for 11:11 PM";
-    }
-
-    const skipTimerForMemories =
-      window.location.search.includes("memories=1") ||
-      window.location.hash.toLowerCase() === "#memories";
-
-    if (skipTimerForMemories) {
-      timerUnlocked = true;
-      document.body.classList.remove("is-timer-locked");
-      const timerScreenEl = document.getElementById("nightTimerScreen");
-      if (timerScreenEl) timerScreenEl.remove();
-    } else {
-      update1111PMCountdown();
-      if (!timerUnlocked) {
-        countdownInterval = setInterval(update1111PMCountdown, 1000);
-      }
-    }
+    // Mark that the user has visited index.html in this session
+    sessionStorage.setItem("visited_index", "1");
 
     // -----------------------------------------------------------------
     // Smooth section navigation — Apple-style quartic-out settle
