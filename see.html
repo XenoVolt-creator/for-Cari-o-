@@ -336,7 +336,9 @@
         </div>
         <div class="see-actions">
           <a class="see-btn" href="future.html">← Back to Universe</a>
-          <button class="see-btn secondary" id="downloadJsonBtn" type="button">Download JSON</button>
+          <button class="see-btn secondary" id="loadJsonBtn" type="button">Load data.json</button>
+          <input type="file" id="loadJsonInput" accept=".json,application/json" style="display:none;">
+          <button class="see-btn secondary" id="downloadJsonBtn" type="button">Save data.json</button>
           <button class="see-btn secondary" id="copyJsonBtn" type="button">Copy JSON</button>
           <button class="see-btn secondary" id="clearJsonBtn" type="button">Clear Saved Data</button>
           <span class="copy-toast" id="copyToast">Copied! ♥</span>
@@ -499,25 +501,78 @@
       document.getElementById("jsonOutput").textContent = JSON.stringify(universeData, null, 2);
     }
 
-    document.getElementById("downloadJsonBtn").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(universeData, null, 2)], { type: "application/json" });
+    document.getElementById("downloadJsonBtn").addEventListener("click", async () => {
+      const jsonText = JSON.stringify(universeData, null, 2);
+      if (window.showSaveFilePicker) {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: "data.json",
+            types: [{ description: "JSON File", accept: { "application/json": [".json"] } }]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(jsonText);
+          await writable.close();
+          showToast("Saved data.json! ♥");
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+      const blob = new Blob([jsonText], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "our-universe.json";
+      a.download = "data.json";
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
     });
 
+    function showToast(msg) {
+      const toast = document.getElementById("copyToast");
+      toast.textContent = msg;
+      toast.classList.add("is-shown");
+      setTimeout(() => toast.classList.remove("is-shown"), 2200);
+    }
+
+    function normalizeData(parsed) {
+      return {
+        ...structuredClone(defaultData),
+        ...parsed,
+        dateProposal: {
+          ...defaultData.dateProposal,
+          ...(parsed.dateProposal || {}),
+          herName: BELOVED_NAME
+        }
+      };
+    }
+
+    const loadJsonInput = document.getElementById("loadJsonInput");
+    document.getElementById("loadJsonBtn").addEventListener("click", () => {
+      loadJsonInput.click();
+    });
+
+    loadJsonInput.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        universeData = normalizeData(parsed);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(universeData, null, 2));
+        renderPage();
+        showToast("Loaded from JSON! ♥");
+      } catch {
+        showToast("Invalid JSON file");
+      }
+      loadJsonInput.value = "";
+    });
+
     document.getElementById("copyJsonBtn").addEventListener("click", () => {
       const text = JSON.stringify(universeData, null, 2);
       navigator.clipboard.writeText(text).then(() => {
-        const toast = document.getElementById("copyToast");
-        toast.textContent = "Copied! ♥";
-        toast.classList.add("is-shown");
-        setTimeout(() => toast.classList.remove("is-shown"), 2000);
+        showToast("Copied! ♥");
       });
     });
 
@@ -525,13 +580,29 @@
       localStorage.removeItem(STORAGE_KEY);
       universeData = structuredClone(defaultData);
       renderPage();
-      const toast = document.getElementById("copyToast");
-      toast.textContent = "Cleared! ♥";
-      toast.classList.add("is-shown");
-      setTimeout(() => toast.classList.remove("is-shown"), 2000);
+      showToast("Cleared! ♥");
     });
 
+    async function fetchDataJson() {
+      try {
+        const res = await fetch("./data.json", { cache: "no-store" });
+        if (!res.ok) return;
+        const fileData = await res.json();
+        const fileTime = Date.parse(fileData.updatedAt || "") || 0;
+        const localTime = Date.parse(universeData.updatedAt || "") || 0;
+        const hasLocal = Boolean(localStorage.getItem(STORAGE_KEY));
+        if (!hasLocal || fileTime >= localTime) {
+          universeData = normalizeData(fileData);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(universeData, null, 2));
+          renderPage();
+        }
+      } catch {
+        // Fallback to localStorage when opened via file:// or when data.json is unavailable
+      }
+    }
+
     renderPage();
+    fetchDataJson();
   </script>
 </body>
 </html>
