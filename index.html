@@ -3377,6 +3377,7 @@
     }
 
     // -----------------------------------------------------
+    const timerUnlocked = true; // Timer removed — always unlocked
     // 1. ENVELOPE REVEAL → SLOW OPEN → PRELOADED HERO PEEK → FULL-SCREEN EXTEND
     // -----------------------------------------------------
     const envStage = document.getElementById("envStage");
@@ -3432,7 +3433,6 @@
     }
 
     function unlockSurprise(event) {
-      if (!timerUnlocked) return;
       if (envWrap.classList.contains("is-opening")) return;
 
       // Step 1 — Hide hint & slowly open the envelope flaps
